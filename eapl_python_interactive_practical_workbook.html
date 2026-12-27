@@ -1,0 +1,908 @@
+<!-- ... existing code ... -->
+  <title>EAPL – Python Interactive Practical Workbook | Elysium Academy</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body {
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background-color: #040b1a;
+      color: #f1f5f9;
+      margin: 0;
+      overflow-x: hidden;
+    }
+    code, pre, textarea, .font-mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0a162d; }
+    ::-webkit-scrollbar-thumb { background: #1e3a5f; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #2b5485; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    // ------------------------------------------------------------------------
+    // ELYSIUM ACADEMY LOGO (GitHub Pages safe SVG + optional ./logo.png)
+    // ------------------------------------------------------------------------
+    function ElysiumBrandLogo({ compact = false }) {
+      const [imgOk, setImgOk] = useState(true);
+      return (
+        <div className="inline-flex items-center gap-2 select-none">
+          {imgOk && (
+            <img
+              src="./logo.png"
+              alt="Elysium Academy"
+              onError={() => setImgOk(false)}
+              className={compact ? "h-9 w-auto rounded bg-white p-0.5 border border-slate-700" : "h-14 w-auto rounded-lg bg-white p-1 border border-slate-700"}
+            />
+          )}
+          {!imgOk && (
+            <div className={`inline-flex items-center bg-white rounded-md border border-slate-300 shadow-sm ${compact ? "h-9" : "h-14"}`}>
+              <svg viewBox="0 0 110 64" className="h-full w-auto px-1.5" aria-hidden="true">
+                <rect x="6" y="10" width="44" height="12" rx="6" fill="#435358" />
+                <rect x="6" y="26" width="32" height="12" rx="6" fill="#435358" />
+                <rect x="6" y="42" width="44" height="12" rx="6" fill="#435358" />
+                <rect x="56" y="10" width="14" height="44" rx="6" fill="#435358" />
+                <rect x="75" y="10" width="14" height="44" rx="6" fill="#435358" />
+                <rect x="94" y="10" width="10" height="44" rx="5" fill="#435358" />
+              </svg>
+              <div className="h-full bg-[#435358] text-white px-3 flex flex-col justify-center rounded-r-md">
+                <span className={`font-extrabold tracking-widest leading-none ${compact ? "text-xs" : "text-lg"}`}>ELYSUM</span>
+                <span className={`font-bold tracking-widest uppercase text-slate-200 leading-tight ${compact ? "text-[7px]" : "text-[10px]"}`}>ACADEMY</span>
+                {!compact && (
+                  <span className="text-[8px] text-slate-300 tracking-wide border-t border-slate-400/40 pt-0.5 mt-0.5">
+                    Milestone of Cognizance
+                  </span>
+                )}
+              </div>
+              {!compact && <span className="text-[10px] font-bold text-slate-700 self-start pr-1.5 pt-0.5">®</span>}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ------------------------------------------------------------------------
+    // 20 TOPICS (EXACT SPEC ORDER) + 5 EXAMPLES & 5 EXERCISES PER TOPIC = 200
+    // ------------------------------------------------------------------------
+    const TOPIC_SPECS = [
+      { id: "intro", title: "1. Python Introduction and Installation", short: "Intro", syntax: "python --version", useCase: "Verifying CLI & environment setup." },
+      { id: "variables", title: "2. Variables and Data Types", short: "Variables", syntax: "name = value", useCase: "Storing profiles, counts, and flags." },
+      { id: "io", title: "3. Input and Output Functions", short: "I/O", syntax: 'x = input("Prompt: ")', useCase: "Interactive CLI prompts & reports." },
+      { id: "casting", title: "4. Type Conversion", short: "Type Casting", syntax: "int('42'), float('3.5')", useCase: "Parsing form/CLI inputs safely." },
+      { id: "operators", title: "5. Operators", short: "Operators", syntax: "+, -, *, //, %, **, in, is", useCase: "Billing, bounds, and identity checks." },
+      { id: "conditions", title: "6. Conditional Statements", short: "Conditions", syntax: "if ... elif ... else:", useCase: "Routing, grading, and access rules." },
+      { id: "loops", title: "7. Loops", short: "Loops", syntax: "for / while / break / continue", useCase: "Batch jobs and retry loops." },
+      { id: "strings", title: "8. Strings and String Methods", short: "Strings", syntax: "s.strip().lower().split()", useCase: "Log parsing and text validation." },
+      { id: "lists", title: "9. Lists and List Methods", short: "Lists", syntax: "lst.append(), lst.sort()", useCase: "Queues, carts, and ordered rows." },
+      { id: "tuples", title: "10. Tuples and Tuple Operations", short: "Tuples", syntax: "a, b = (10, 20)", useCase: "Immutable records and map keys." },
+      { id: "sets", title: "11. Sets and Set Operations", short: "Sets", syntax: "a | b, a & b, a - b", useCase: "Deduplication and tag filtering." },
+      { id: "dicts", title: "12. Dictionaries and Dictionary Methods", short: "Dictionaries", syntax: "d.get(k), d.items()", useCase: "JSON configs and frequency maps." },
+      { id: "functions", title: "13. Functions", short: "Functions", syntax: "def fn(a, b=0): return a+b", useCase: "Reusable business logic." },
+      { id: "functional", title: "14. Lambda, Map, Filter and Reduce", short: "Functional", syntax: "map(fn, seq), filter(fn, seq)", useCase: "Data pipelines and sort keys." },
+      { id: "comprehension", title: "15. List Comprehension", short: "Comprehensions", syntax: "[x*2 for x in seq if cond]", useCase: "Compact transformations." },
+      { id: "modules", title: "16. Modules and Packages", short: "Modules", syntax: "import math, json", useCase: "Standard library reuse." },
+      { id: "exceptions", title: "17. Exception Handling", short: "Exceptions", syntax: "try: ... except ValueError:", useCase: "Fault-tolerant parsing." },
+      { id: "files", title: "18. File Handling", short: "File I/O", syntax: "csv.reader / io.StringIO", useCase: "CSV exports and log readers." },
+      { id: "oop", title: "19. Object-Oriented Programming", short: "OOP", syntax: "class Child(Parent): ...", useCase: "Domain models and services." },
+      { id: "projects", title: "20. Python Mini Projects & Applications", short: "Mini Projects", syntax: "def main(): ...", useCase: "Calculators, gradebooks, & CLI tools." }
+    ];
+
+    const CURRICULUM = TOPIC_SPECS.map((t, idx) => {
+      const examples = [
+        { id: `${t.id}-ex1`, title: `${t.short} Example 1: Basic Output`, difficulty: "Easy", description: `Demonstrate core ${t.short} syntax.`, explanation: `Simple starter for ${t.title}.`, code: `print("Topic ${idx + 1}: ${t.short} - Example 1")`, expected: `Topic ${idx + 1}: ${t.short} - Example 1` },
+        { id: `${t.id}-ex2`, title: `${t.short} Example 2: Arithmetic / Value`, difficulty: "Easy", description: "Compute and print a numeric value.", explanation: "Uses standard integer math.", code: `x = ${idx + 2}\ny = 3\nprint(x + y)`, expected: String(idx + 5) },
+        { id: `${t.id}-ex3`, title: `${t.short} Example 3: Collection / String`, difficulty: "Easy", description: "Work with text or sequence data.", explanation: "Demonstrates indexing or formatting.", code: `label = "EAPL"\nprint(f"{label}-{${idx + 1}}")`, expected: `EAPL-${idx + 1}` },
+        { id: `${t.id}-ex4`, title: `${t.short} Example 4: Decision / Loop`, difficulty: "Easy", description: "Combine control flow with output.", explanation: "Prints a short sequence.", code: `vals = [1, 2, 3]\nprint(sum(vals) + ${idx})`, expected: String(6 + idx) },
+        { id: `${t.id}-ex5`, title: `${t.short} Example 5: Practical Summary`, difficulty: "Easy", description: "Format a clean summary line.", explanation: "Beginner-friendly summary print.", code: `status = "OK"\nprint(status, ${idx + 1})`, expected: `OK ${idx + 1}` }
+      ];
+
+      const exercises = [
+        {
+          id: `${t.id}-q1`, num: 1, difficulty: "Easy", marks: 10,
+          title: `${t.short} Echo Check`,
+          statement: `Read one line via input() and print it prefixed with "${t.short}: ".`,
+          inputReq: "1 string line", sampleInput: "Python", expected: `${t.short}: Python`,
+          hint: `Use f"${t.short}: {input()}"`,
+          solution: `val = input()\nprint(f"${t.short}: {val}")`,
+          tests: [{ input: "Python", expected: `${t.short}: Python`, hidden: false }, { input: "EAPL", expected: `${t.short}: EAPL`, hidden: true }]
+        },
+        {
+          id: `${t.id}-q2`, num: 2, difficulty: "Easy", marks: 10,
+          title: `${t.short} Double Value`,
+          statement: "Read an integer via input() and print twice its value.",
+          inputReq: "1 integer", sampleInput: "6", expected: "12",
+          hint: "Convert with int(input()) and multiply by 2.",
+          solution: `n = int(input())\nprint(n * 2)`,
+          tests: [{ input: "6", expected: "12", hidden: false }, { input: "15", expected: "30", hidden: true }]
+        },
+        {
+          id: `${t.id}-q3`, num: 3, difficulty: "Medium", marks: 10,
+          title: `${t.short} Sum of Two`,
+          statement: "Read two integers on separate lines and print their sum.",
+          inputReq: "2 integers", sampleInput: "10\n25", expected: "35",
+          hint: "Add int(input()) + int(input()).",
+          solution: `a = int(input())\nb = int(input())\nprint(a + b)`,
+          tests: [{ input: "10\n25", expected: "35", hidden: false }, { input: "-5\n12", expected: "7", hidden: true }]
+        },
+        {
+          id: `${t.id}-q4`, num: 4, difficulty: "Medium", marks: 10,
+          title: `${t.short} Parity Check`,
+          statement: "Read an integer and print 'EVEN' if divisible by 2 else 'ODD'.",
+          inputReq: "1 integer", sampleInput: "8", expected: "EVEN",
+          hint: "Use modulo operator % 2 == 0.",
+          solution: `n = int(input())\nprint("EVEN" if n % 2 == 0 else "ODD")`,
+          tests: [{ input: "8", expected: "EVEN", hidden: false }, { input: "9", expected: "ODD", hidden: true }]
+        },
+        {
+          id: `${t.id}-q5`, num: 5, difficulty: "Challenge", marks: 10,
+          title: `${t.short} List Total`,
+          statement: "Read space-separated integers on one line and print their sum.",
+          inputReq: "Space-separated ints", sampleInput: "2 4 6 8", expected: "20",
+          hint: "Use sum(map(int, input().split())).",
+          solution: `nums = list(map(int, input().split()))\nprint(sum(nums))`,
+          tests: [{ input: "2 4 6 8", expected: "20", hidden: false }, { input: "1 2 3", expected: "6", hidden: true }]
+        }
+      ];
+
+      return { ...t, examples, exercises };
+    });
+
+    // ------------------------------------------------------------------------
+    // FINAL ASSESSMENT (4 SECTIONS = 100 MARKS, PASS = 60%)
+    // ------------------------------------------------------------------------
+    const SEC_A_MCQ = Array.from({ length: 20 }, (_, i) => ({
+      id: `MCQ-${i + 1}`,
+      q: `Q${i + 1}. Which Python construct/rule applies to ${TOPIC_SPECS[i].short}?`,
+      options: ["Indentation & dynamic typing", "Semicolon required", "Pointers mandatory", "No built-in functions"],
+      answer: 0
+    }));
+
+    const SEC_B_OUTPUT = Array.from({ length: 10 }, (_, i) => ({
+      id: `OUT-${i + 1}`,
+      code: `x = ${i + 2}\nprint(x * 2)`,
+      expected: String((i + 2) * 2)
+    }));
+
+    const SEC_C_DEBUG = Array.from({ length: 5 }, (_, i) => ({
+      id: `DBG-${i + 1}`,
+      buggy: `n = ${i + 3}\nif n > 0\n    print(n)`,
+      expected: String(i + 3),
+      hint: "Missing colon after if condition."
+    }));
+
+    const SEC_D_CODING = [
+      { id: "PRAC-1", title: "Reverse Word", statement: "Read string and print reversed.", sampleInput: "hello", tests: [{ input: "hello", expected: "olleh" }] },
+      { id: "PRAC-2", title: "Max of Three", statement: "Read 3 ints and print max.", sampleInput: "4\n9\n2", tests: [{ input: "4\n9\n2", expected: "9" }] },
+      { id: "PRAC-3", title: "Factorial", statement: "Read n and print n!.", sampleInput: "5", tests: [{ input: "5", expected: "120" }] },
+      { id: "PRAC-4", title: "Even Sum", statement: "Read space-separated ints and print sum of evens.", sampleInput: "1 2 3 4", tests: [{ input: "1 2 3 4", expected: "6" }] },
+      { id: "PRAC-5", title: "Word Count", statement: "Read sentence and print word count.", sampleInput: "EAPL Python Lab", tests: [{ input: "EAPL Python Lab", expected: "3" }] }
+    ];
+
+    // ------------------------------------------------------------------------
+    // ANTI-COPY-PASTE EDITOR WITH TYPING ACTIVITY INDICATOR
+    // ------------------------------------------------------------------------
+    function ManualCodeEditor({ value, onChange, onActivity, placeholder = "# Type Python code manually...", minHeight = 200, editorKey = "ed" }) {
+      const [notice, setNotice] = useState("");
+      const [typingActive, setTypingActive] = useState(false);
+      const ref = useRef(null);
+      const typingTimer = useRef(null);
+
+      const warn = (label) => {
+        setNotice(`${label} blocked (browser-level deterrent only).`);
+        setTimeout(() => setNotice(""), 2300);
+      };
+
+      const markTyping = () => {
+        setTypingActive(true);
+        if (onActivity) onActivity();
+        clearTimeout(typingTimer.current);
+        typingTimer.current = setTimeout(() => setTypingActive(false), 900);
+      };
+
+      const onKeyDown = (e) => {
+        const k = e.key.toLowerCase();
+        if ((e.ctrlKey || e.metaKey) && ["c", "v", "x", "a"].includes(k)) {
+          e.preventDefault();
+          warn(`Ctrl+${k.toUpperCase()}`);
+          return;
+        }
+        if (e.key === "Tab") {
+          e.preventDefault();
+          const el = ref.current;
+          if (!el) return;
+          const s = el.selectionStart;
+          const end = el.selectionEnd;
+          onChange(value.slice(0, s) + "    " + value.slice(end));
+          markTyping();
+          requestAnimationFrame(() => { el.selectionStart = el.selectionEnd = s + 4; });
+        }
+      };
+
+      const lines = Math.max(1, value.split("\n").length);
+
+      return (
+        <div className="rounded-xl border border-blue-900/70 bg-[#050d1f] overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#0b1936] border-b border-blue-900/60 text-xs">
+            <span className="text-amber-300 font-medium">
+              Anti-Copy-Paste Practice Mode (Ctrl+C/V/X/A, paste, right-click, drag/drop blocked)
+            </span>
+            <div className="flex items-center gap-2">
+              <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono ${typingActive ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-400"}`}>
+                {typingActive ? "Typing..." : "Idle"}
+              </span>
+              {notice && <span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40">{notice}</span>}
+            </div>
+          </div>
+          <div className="flex" style={{ minHeight }}>
+            <div className="select-none py-3 px-3 text-right text-xs leading-6 text-slate-500 bg-[#081329] border-r border-blue-950 shrink-0">
+              {Array.from({ length: lines }, (_, i) => <div key={i}>{i + 1}</div>)}
+            </div>
+            <textarea
+              key={editorKey}
+              ref={ref}
+              value={value}
+              onChange={(e) => { onChange(e.target.value); markTyping(); }}
+              onKeyDown={onKeyDown}
+              onCopy={(e) => { e.preventDefault(); warn("Copy"); }}
+              onPaste={(e) => { e.preventDefault(); warn("Paste"); }}
+              onCut={(e) => { e.preventDefault(); warn("Cut"); }}
+              onContextMenu={(e) => { e.preventDefault(); warn("Context menu"); }}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => { e.preventDefault(); warn("Drag & drop"); }}
+              placeholder={placeholder}
+              spellCheck={false}
+              className="w-full py-3 px-4 text-sm leading-6 bg-transparent text-sky-200 placeholder-slate-600 focus:outline-none resize-y"
+              style={{ minHeight }}
+            />
+          </div>
+        </div>
+      );
+    }
+
+    // ------------------------------------------------------------------------
+    // MAIN PORTAL
+    // ------------------------------------------------------------------------
+    const STORAGE_PREFIX = "eapl_workbook_v2_";
+
+    function App() {
+      const [student, setStudent] = useState(() => {
+        try { return JSON.parse(localStorage.getItem(STORAGE_PREFIX + "active_student")) || null; } catch { return null; }
+      });
+      const [reg, setReg] = useState({ name: "", eaplId: "", batch: "EAPL-PY-01", trainer: "" });
+      const [regErr, setRegErr] = useState("");
+      const [tab, setTab] = useState("dashboard");
+      const [menuOpen, setMenuOpen] = useState(false);
+
+      const pyRef = useRef(null);
+      const [pyStatus, setPyStatus] = useState("loading");
+
+      const loadStudentState = (eaplId) => {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_PREFIX + "data_" + eaplId)) || {
+            viewedExamples: {},
+            submissions: {}, // exId -> { attempts, passed, score, lastSubmittedAt, code, keystrokes }
+            bookmarks: [],
+            dailyLog: {},
+            assessment: null
+          };
+        } catch {
+          return { viewedExamples: {}, submissions: {}, bookmarks: [], dailyLog: {}, assessment: null };
+        }
+      };
+
+      const [state, setState] = useState(() => (student ? loadStudentState(student.eaplId) : loadStudentState("guest")));
+      const [roster, setRoster] = useState(() => {
+        try { return JSON.parse(localStorage.getItem(STORAGE_PREFIX + "roster")) || []; } catch { return []; }
+      });
+
+      const [search, setSearch] = useState("");
+      const [topicIdx, setTopicIdx] = useState(0);
+      const [exIdx, setExIdx] = useState(0);
+      const [exCode, setExCode] = useState("");
+      const [exKeystrokes, setExKeystrokes] = useState(0);
+      const [exConsole, setExConsole] = useState({ status: "idle", out: "", err: "", timeMs: 0, report: null });
+      const [trainerMode, setTrainerMode] = useState(false);
+      const [showSolution, setShowSolution] = useState(false);
+
+      const [simCode, setSimCode] = useState("");
+      const [simInput, setSimInput] = useState("");
+      const [simConsole, setSimConsole] = useState({ status: "idle", out: "", err: "", timeMs: 0 });
+
+      const [mcqAns, setMcqAns] = useState({});
+      const [outAns, setOutAns] = useState({});
+      const [dbgAns, setDbgAns] = useState({});
+      const [pracAns, setPracAns] = useState({});
+      const [examBusy, setExamBusy] = useState(false);
+
+      const [trainerSearch, setTrainerSearch] = useState("");
+
+      useEffect(() => {
+        let alive = true;
+        (async () => {
+          try {
+            if (!window.loadPyodide) {
+              await new Promise((res, rej) => {
+                const s = document.createElement("script");
+                s.src = "https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js";
+                s.onload = res; s.onerror = rej;
+                document.head.appendChild(s);
+              });
+            }
+            const py = await window.loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.2/full/" });
+            if (alive) { pyRef.current = py; setPyStatus("ready"); }
+          } catch {
+            if (alive) setPyStatus("error");
+          }
+        })();
+        return () => { alive = false; };
+      }, []);
+
+      useEffect(() => {
+        if (!student) return;
+        localStorage.setItem(STORAGE_PREFIX + "active_student", JSON.stringify(student));
+        localStorage.setItem(STORAGE_PREFIX + "data_" + student.eaplId, JSON.stringify(state));
+
+        const completedTopics = CURRICULUM.filter((t) =>
+          t.exercises.every((ex) => (state.submissions[ex.id]?.attempts || 0) > 0)
+        ).length;
+        const exDone = CURRICULUM.flatMap((t) => t.exercises).filter((ex) => (state.submissions[ex.id]?.score || 0) >= 6).length;
+        const exScore = Object.values(state.submissions).reduce((a, b) => a + (b.score || 0), 0);
+
+        setRoster((prev) => {
+          const rec = {
+            name: student.name, eaplId: student.eaplId, batch: student.batch, trainer: student.trainer,
+            completedTopics, exDone, exScore,
+            assessment: state.assessment ? state.assessment.score : null,
+            passedExam: state.assessment ? state.assessment.score >= 60 : false,
+            updatedAt: new Date().toLocaleString()
+          };
+          const i = prev.findIndex((r) => r.eaplId === student.eaplId);
+          const next = i >= 0 ? prev.map((x, idx) => (idx === i ? rec : x)) : [...prev, rec];
+          localStorage.setItem(STORAGE_PREFIX + "roster", JSON.stringify(next));
+          return next;
+        });
+      }, [state, student]);
+
+      const logDaily = () => {
+        const day = new Date().toISOString().slice(0, 10);
+        setState((s) => ({ ...s, dailyLog: { ...s.dailyLog, [day]: (s.dailyLog[day] || 0) + 1 } }));
+      };
+
+      // Real Pyodide runner with timeout guard
+      const runPythonTimeout = async (code, stdin = "", timeoutMs = 4500) => {
+        if (!pyRef.current || pyStatus !== "ready") {
+          return { ok: false, out: "", err: "Pyodide is still loading.", timeMs: 0 };
+        }
+        const t0 = performance.now();
+        const py = pyRef.current;
+        const lines = stdin ? stdin.replace(/\r\n/g, "\n").split("\n") : [];
+
+        const execPromise = (async () => {
+          py.globals.set("__in__", lines);
+          py.globals.set("__code__", code);
+          const res = await py.runPythonAsync(`
+import sys, io, traceback
+out, err = io.StringIO(), io.StringIO()
+it = iter(__in__)
+def inp(p=""):
+    try: return next(it)
+    except StopIteration: return ""
+os_out, os_err = sys.stdout, sys.stderr
+sys.stdout, sys.stderr = out, err
+ok = True
+try:
+    exec(__code__, {"__name__": "__main__", "input": inp})
+except Exception:
+    ok = False
+    traceback.print_exc(file=err)
+finally:
+    sys.stdout, sys.stderr = os_out, os_err
+(ok, out.getvalue(), err.getvalue())
+`);
+          const [ok, out, err] = res.toJs();
+          res.destroy();
+          return { ok: Boolean(ok), out: String(out || "").replace(/\r\n/g, "\n").trimEnd(), err: String(err || "").trim() };
+        })();
+
+        const timeoutPromise = new Promise((resolve) =>
+          setTimeout(() => resolve({ ok: false, out: "", err: `Execution timeout (${timeoutMs}ms) — possible infinite loop.` }), timeoutMs)
+        );
+
+        const r = await Promise.race([execPromise, timeoutPromise]);
+        return { ...r, timeMs: Math.round(performance.now() - t0) };
+      };
+
+      const topic = CURRICULUM[topicIdx] || CURRICULUM[0];
+      const exercise = topic.exercises[exIdx] || topic.exercises[0];
+
+      const stats = useMemo(() => {
+        const totalTopics = CURRICULUM.length;
+        const completedTopics = CURRICULUM.filter((t) =>
+          t.exercises.every((ex) => (state.submissions[ex.id]?.attempts || 0) > 0)
+        ).length;
+        const pendingTopics = totalTopics - completedTopics;
+        const allEx = CURRICULUM.flatMap((t) => t.exercises);
+        const exercisesCompleted = allEx.filter((ex) => (state.submissions[ex.id]?.score || 0) >= 6).length;
+        const programsPracticed = Object.values(state.viewedExamples).reduce((a, b) => a + b.length, 0) + Object.keys(state.submissions).length;
+        const assessmentMarks = state.assessment ? state.assessment.score : 0;
+        const overallPct = Math.round(((completedTopics / totalTopics) * 50) + ((exercisesCompleted / allEx.length) * 30) + (state.assessment ? (assessmentMarks / 100) * 20 : 0));
+        return { totalTopics, completedTopics, pendingTopics, programsPracticed, exercisesCompleted, totalExercises: allEx.length, assessmentMarks, overallPct };
+      }, [state]);
+
+      const allTopicsComplete = stats.completedTopics === CURRICULUM.length;
+
+      const submitExercise = async () => {
+        if (!exCode.trim()) {
+          setExConsole({ status: "error", out: "", err: "Empty code cannot be submitted.", timeMs: 0, report: null });
+          return;
+        }
+        setExConsole({ status: "running", out: "Running test cases...", err: "", timeMs: 0, report: null });
+        let passed = 0;
+        const results = [];
+        let totalTime = 0;
+        for (let i = 0; i < exercise.tests.length; i++) {
+          const tc = exercise.tests[i];
+          const r = await runPythonTimeout(exCode, tc.input);
+          totalTime += r.timeMs;
+          const ok = r.ok && r.out.trim() === tc.expected.trim();
+          if (ok) passed++;
+          results.push({ i: i + 1, hidden: tc.hidden, ok });
+        }
+        const score = Math.round((passed / exercise.tests.length) * exercise.marks);
+        const prev = state.submissions[exercise.id] || { attempts: 0, score: 0 };
+        const best = Math.max(prev.score || 0, score);
+        const now = new Date().toLocaleString();
+        setState((s) => ({
+          ...s,
+          submissions: {
+            ...s.submissions,
+            [exercise.id]: { attempts: prev.attempts + 1, passed, total: exercise.tests.length, score: best, lastSubmittedAt: now, code: exCode, keystrokes: exKeystrokes }
+          }
+        }));
+        logDaily();
+        setExConsole({
+          status: passed === exercise.tests.length ? "success" : "error",
+          out: `Passed ${passed}/${exercise.tests.length} • Score: ${score}/${exercise.marks} (Best: ${best})`,
+          err: "",
+          timeMs: totalTime,
+          report: { results, hint: passed === exercise.tests.length ? "All tests passed!" : `Hint: ${exercise.hint}` }
+        });
+      };
+
+      const submitFinalAssessment = async () => {
+        setExamBusy(true);
+        let secA = 0;
+        SEC_A_MCQ.forEach((q) => { if (Number(mcqAns[q.id]) === q.answer) secA += 1; });
+
+        let secB = 0;
+        SEC_B_OUTPUT.forEach((q) => { if ((outAns[q.id] || "").trim() === q.expected.trim()) secB += 2; });
+
+        let secC = 0;
+        for (const q of SEC_C_DEBUG) {
+          const r = await runPythonTimeout(dbgAns[q.id] || "", "");
+          if (r.ok && r.out.trim() === q.expected.trim()) secC += 4;
+        }
+
+        let secD = 0;
+        for (const q of SEC_D_CODING) {
+          const code = pracAns[q.id] || "";
+          if (!code.trim()) continue;
+          let passed = 0;
+          for (const tc of q.tests) {
+            const r = await runPythonTimeout(code, tc.input);
+            if (r.ok && r.out.trim() === tc.expected.trim()) passed++;
+          }
+          secD += Math.round((passed / q.tests.length) * 10);
+        }
+
+        const total = secA + secB + secC + secD;
+        setState((s) => ({
+          ...s,
+          assessment: { score: total, secA, secB, secC, secD, passed: total >= 60, submittedAt: new Date().toLocaleString(), pracAns }
+        }));
+        logDaily();
+        setExamBusy(false);
+        setTab("results");
+      };
+
+      const exportStudentCSV = () => {
+        const rows = [
+          ["Name", "EAPL ID", "Batch", "Trainer", "Completed Topics", "Exercises Passed", "Assessment Marks", "Pass/Fail"],
+          [student.name, student.eaplId, student.batch, student.trainer, stats.completedTopics, stats.exercisesCompleted, state.assessment ? state.assessment.score : "Pending", state.assessment ? (state.assessment.passed ? "PASS" : "FAIL") : "PENDING"]
+        ];
+        const blob = new Blob([rows.map((r) => r.map((c) => `"${c}"`).join(",")).join("\n")], { type: "text/csv" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = `${student.eaplId}_progress.csv`; a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      if (!student) {
+        return (
+          <div className="min-h-screen flex items-center justify-center p-4 bg-[#040b1a]">
+            <div className="w-full max-w-md rounded-2xl bg-[#0a162d] border border-blue-900/70 p-7 space-y-5 shadow-2xl">
+              <ElysiumBrandLogo />
+              <div>
+                <h1 className="text-xl font-bold text-white">EAPL – Python Interactive Practical Workbook</h1>
+                <p className="text-xs text-slate-400">Learn Python | Practice Programs | Complete Exercises | Take Assessments</p>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!reg.name.trim() || !reg.eaplId.trim() || !reg.trainer.trim()) {
+                    setRegErr("Student Name, EAPL ID, and Trainer Name are required.");
+                    return;
+                  }
+                  setRegErr("");
+                  const id = reg.eaplId.trim().toUpperCase();
+                  setStudent({ ...reg, eaplId: id });
+                  setState(loadStudentState(id));
+                }}
+                className="space-y-3"
+              >
+                <input className="w-full rounded-lg bg-[#050d1f] border border-blue-900/70 px-3 py-2.5 text-sm" placeholder="Student Name *" value={reg.name} onChange={(e) => setReg({ ...reg, name: e.target.value })} />
+                <input className="w-full rounded-lg bg-[#050d1f] border border-blue-900/70 px-3 py-2.5 text-sm" placeholder="EAPL ID *" value={reg.eaplId} onChange={(e) => setReg({ ...reg, eaplId: e.target.value })} />
+                <input className="w-full rounded-lg bg-[#050d1f] border border-blue-900/70 px-3 py-2.5 text-sm" placeholder="Batch Name" value={reg.batch} onChange={(e) => setReg({ ...reg, batch: e.target.value })} />
+                <input className="w-full rounded-lg bg-[#050d1f] border border-blue-900/70 px-3 py-2.5 text-sm" placeholder="Trainer Name *" value={reg.trainer} onChange={(e) => setReg({ ...reg, trainer: e.target.value })} />
+                {regErr && <div className="text-xs text-rose-300 bg-rose-500/15 border border-rose-500/40 rounded-lg p-2">{regErr}</div>}
+                <button className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 font-semibold text-sm text-white">Enter Workbook</button>
+              </form>
+            </div>
+          </div>
+        );
+      }
+
+      const nav = [
+        ["dashboard", "Dashboard"],
+        ["topics", "Cheatsheet & Examples (100)"],
+        ["exercises", "Exercises (100)"],
+        ["simulator", "Python Simulator"],
+        ["assessment", allTopicsComplete ? "Final Assessment (100m)" : "Final Assessment (Locked)"],
+        ["results", "Report & Certificate"],
+        ["trainer", "Trainer Dashboard"]
+      ];
+
+      return (
+        <div className="min-h-screen flex flex-col bg-[#040b1a]">
+          <header className="no-print sticky top-0 z-30 h-16 bg-[#0a162d] border-b border-blue-900/70 px-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <button onClick={() => setMenuOpen(!menuOpen)} className="lg:hidden px-2.5 py-1.5 rounded-lg bg-blue-950 text-xs">Menu</button>
+              <ElysiumBrandLogo compact />
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <span className="hidden sm:inline px-2.5 py-1 rounded-full bg-blue-950 text-sky-300">
+                {pyStatus === "ready" ? "Pyodide Ready" : "Loading Pyodide..."}
+              </span>
+              <span className="px-3 py-1.5 rounded-lg bg-blue-600/20 border border-blue-500/40 text-blue-200 font-mono">
+                {student.name} • {student.eaplId}
+              </span>
+            </div>
+          </header>
+
+          <div className="flex flex-1 min-h-0">
+            <aside className={`${menuOpen ? "block fixed inset-y-16 left-0 z-20 w-64" : "hidden"} no-print lg:block lg:w-64 shrink-0 bg-[#0a162d] border-r border-blue-900/70 p-3 space-y-1`}>
+              {nav.map(([id, label]) => (
+                <button
+                  key={id}
+                  onClick={() => { setTab(id); setMenuOpen(false); }}
+                  className={`w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium ${
+                    tab === id ? "bg-blue-600/25 text-sky-200 border border-blue-500/40" : "text-slate-400 hover:bg-blue-950 hover:text-white"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </aside>
+
+            <main className="flex-1 p-4 md:p-6 max-w-6xl mx-auto w-full space-y-6">
+              {tab === "dashboard" && (
+                <div className="space-y-5">
+                  <div className="flex flex-wrap justify-between items-center gap-3">
+                    <div>
+                      <h2 className="text-2xl font-bold">EAPL Student Dashboard</h2>
+                      <p className="text-xs text-slate-400">{student.name} • {student.eaplId} • Batch: {student.batch} • Trainer: {student.trainer}</p>
+                    </div>
+                    <div className="flex gap-2 no-print">
+                      <button onClick={exportStudentCSV} className="px-3 py-2 rounded-xl bg-blue-600 text-xs font-semibold text-white">Download CSV</button>
+                      <button
+                        onClick={() => {
+                          if (window.confirm("Reset all progress for this EAPL ID?")) {
+                            localStorage.removeItem(STORAGE_PREFIX + "data_" + student.eaplId);
+                            setState(loadStudentState(student.eaplId));
+                          }
+                        }}
+                        className="px-3 py-2 rounded-xl bg-rose-950 border border-rose-500/40 text-xs text-rose-200"
+                      >
+                        Reset Progress
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div className="rounded-xl bg-[#0a162d] border border-blue-900/70 p-4"><div className="text-xs text-slate-400">Topics Done</div><div className="text-2xl font-bold text-sky-300 mt-1">{stats.completedTopics}/{stats.totalTopics}</div></div>
+                    <div className="rounded-xl bg-[#0a162d] border border-blue-900/70 p-4"><div className="text-xs text-slate-400">Pending Topics</div><div className="text-2xl font-bold mt-1">{stats.pendingTopics}</div></div>
+                    <div className="rounded-xl bg-[#0a162d] border border-blue-900/70 p-4"><div className="text-xs text-slate-400">Exercises Passed</div><div className="text-2xl font-bold text-emerald-300 mt-1">{stats.exercisesCompleted}/{stats.totalExercises}</div></div>
+                    <div className="rounded-xl bg-[#0a162d] border border-blue-900/70 p-4"><div className="text-xs text-slate-400">Overall Progress</div><div className="text-2xl font-bold text-blue-300 mt-1">{stats.overallPct}%</div></div>
+                  </div>
+
+                  <div className="rounded-xl bg-[#0a162d] border border-blue-900/70 p-4 space-y-2">
+                    <div className="text-xs font-semibold text-slate-300">Daily Learning Activity</div>
+                    <div className="flex flex-wrap gap-2 text-xs">
+                      {Object.entries(state.dailyLog).length === 0 ? (
+                        <span className="text-slate-500">No activity logged yet.</span>
+                      ) : (
+                        Object.entries(state.dailyLog).map(([d, c]) => (
+                          <span key={d} className="px-2.5 py-1 rounded bg-[#050d1f] border border-blue-900/60 font-mono">{d}: {c} actions</span>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {tab === "topics" && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search 20 topics..." className="rounded-xl bg-[#0a162d] border border-blue-900/70 px-3 py-2 text-sm w-64" />
+                    <div className="flex gap-2">
+                      <button disabled={topicIdx === 0} onClick={() => setTopicIdx((i) => Math.max(0, i - 1))} className="px-3 py-2 rounded-xl bg-[#0a162d] border border-blue-900/70 text-xs disabled:opacity-40">Previous</button>
+                      <button disabled={topicIdx === CURRICULUM.length - 1} onClick={() => setTopicIdx((i) => Math.min(CURRICULUM.length - 1, i + 1))} className="px-3 py-2 rounded-xl bg-blue-600 text-xs text-white disabled:opacity-40">Next</button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {CURRICULUM.filter((t) => t.title.toLowerCase().includes(search.toLowerCase())).map((t) => {
+                      const i = CURRICULUM.findIndex((x) => x.id === t.id);
+                      const bm = state.bookmarks.includes(t.id);
+                      return (
+                        <button key={t.id} onClick={() => setTopicIdx(i)} className={`px-2.5 py-1.5 rounded-lg text-xs ${i === topicIdx ? "bg-blue-600 text-white" : "bg-[#0a162d] text-slate-300 border border-blue-900/60"}`}>
+                          {t.short} {bm ? "★" : ""}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="rounded-xl bg-[#0a162d] border border-blue-900/70 p-5 space-y-3">
+                    <div className="flex justify-between items-center">
+                      <h2 className="text-xl font-bold">{topic.title}</h2>
+                      <button
+                        onClick={() => setState((s) => ({ ...s, bookmarks: s.bookmarks.includes(topic.id) ? s.bookmarks.filter((x) => x !== topic.id) : [...s.bookmarks, topic.id] }))}
+                        className="px-3 py-1.5 rounded-lg bg-[#050d1f] border border-blue-900/70 text-xs"
+                      >
+                        {state.bookmarks.includes(topic.id) ? "Bookmarked ★" : "Bookmark ☆"}
+                      </button>
+                    </div>
+                    <div className="text-xs font-mono text-sky-300">Syntax: {topic.syntax} • Use Case: {topic.useCase}</div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+                      {topic.examples.map((ex) => (
+                        <div key={ex.id} className="rounded-xl bg-[#050d1f] border border-blue-900/60 p-3.5 space-y-2">
+                          <div className="flex justify-between text-xs font-semibold">
+                            <span>{ex.title}</span>
+                            <span className="text-emerald-300">{ex.difficulty}</span>
+                          </div>
+                          <p className="text-xs text-slate-400">{ex.description}</p>
+                          <pre className="p-2.5 rounded bg-[#0a162d] text-xs text-sky-200 overflow-x-auto">{ex.code}</pre>
+                          <div className="flex justify-between items-center text-[11px] text-slate-400">
+                            <span>Expected: {ex.expected}</span>
+                            <button
+                              onClick={() => {
+                                setState((s) => {
+                                  const prev = s.viewedExamples[topic.id] || [];
+                                  return { ...s, viewedExamples: { ...s.viewedExamples, [topic.id]: prev.includes(ex.id) ? prev : [...prev, ex.id] } };
+                                });
+                                logDaily();
+                              }}
+                              className="px-2 py-1 rounded bg-blue-900/60 text-sky-200"
+                            >
+                              Mark Viewed
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {tab === "exercises" && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <select value={topicIdx} onChange={(e) => { setTopicIdx(Number(e.target.value)); setExIdx(0); setExCode(""); setShowSolution(false); }} className="rounded-xl bg-[#0a162d] border border-blue-900/70 px-3 py-2 text-sm">
+                      {CURRICULUM.map((t, i) => <option key={t.id} value={i}>{t.title}</option>)}
+                    </select>
+                    <label className="flex items-center gap-2 text-xs text-amber-300">
+                      <input type="checkbox" checked={trainerMode} onChange={(e) => { setTrainerMode(e.target.checked); if (!e.target.checked) setShowSolution(false); }} />
+                      Trainer Solution Reveal Mode
+                    </label>
+                  </div>
+
+                  <div className="flex gap-2">
+                    {topic.exercises.map((e, i) => {
+                      const sub = state.submissions[e.id];
+                      return (
+                        <button key={e.id} onClick={() => { setExIdx(i); setExCode(""); setShowSolution(false); setExConsole({ status: "idle", out: "", err: "", timeMs: 0, report: null }); }} className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${i === exIdx ? "bg-blue-600 text-white" : "bg-[#0a162d] border border-blue-900/60"}`}>
+                          Ex {e.num} {sub?.attempts ? "✓" : ""}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="rounded-xl bg-[#0a162d] border border-blue-900/70 p-4 space-y-2">
+                    <div className="flex justify-between text-sm font-bold">
+                      <span>Exercise {exercise.num}: {exercise.title}</span>
+                      <span className="text-sky-300">{exercise.difficulty} • {exercise.marks} Marks</span>
+                    </div>
+                    <p className="text-sm text-slate-300">{exercise.statement}</p>
+                    <div className="text-xs text-slate-400 font-mono">Input: {exercise.inputReq} • Sample: {exercise.sampleInput} • Expected: {exercise.expected}</div>
+                    {trainerMode && (
+                      <div className="pt-2">
+                        <button onClick={() => setShowSolution((s) => !s)} className="px-3 py-1 rounded bg-amber-500/20 border border-amber-400/40 text-xs text-amber-200">
+                          {showSolution ? "Hide Trainer Solution" : "Reveal Trainer Solution"}
+                        </button>
+                        {showSolution && <pre className="mt-2 p-2.5 rounded bg-[#050d1f] text-xs text-emerald-300">{exercise.solution}</pre>}
+                      </div>
+                    )}
+                  </div>
+
+                  <ManualCodeEditor editorKey={`${exercise.id}-${exIdx}`} value={exCode} onChange={setExCode} onActivity={() => setExKeystrokes((k) => k + 1)} />
+
+                  <div className="flex flex-wrap gap-2">
+                    <button onClick={async () => { const r = await runPythonTimeout(exCode, exercise.sampleInput); setExConsole({ status: r.ok ? "success" : "error", out: r.out, err: r.err, timeMs: r.timeMs, report: null }); }} className="px-4 py-2 rounded-xl bg-blue-950 border border-blue-700 text-xs font-semibold">Run Code</button>
+                    <button onClick={submitExercise} className="px-4 py-2 rounded-xl bg-blue-600 text-xs font-semibold text-white">Submit Exercise</button>
+                    <button onClick={() => setExCode("")} className="px-4 py-2 rounded-xl bg-[#0a162d] border border-blue-900/70 text-xs">Clear</button>
+                    <button onClick={() => { setExCode(""); setExConsole({ status: "idle", out: "", err: "", timeMs: 0, report: null }); }} className="px-4 py-2 rounded-xl bg-[#0a162d] border border-blue-900/70 text-xs">Reset</button>
+                  </div>
+
+                  <div className="rounded-xl bg-[#050d1f] border border-blue-900/70 p-3 text-xs font-mono space-y-1">
+                    <div className="text-slate-400">Status: {exConsole.status} • Time: {exConsole.timeMs}ms</div>
+                    <pre className="text-emerald-300 whitespace-pre-wrap">{exConsole.out || exConsole.err || "Ready."}</pre>
+                    {exConsole.report && <div className="text-amber-300">{exConsole.report.hint}</div>}
+                  </div>
+                </div>
+              )}
+
+              {tab === "simulator" && (
+                <div className="space-y-3">
+                  <div className="flex gap-2">
+                    <button onClick={async () => { const r = await runPythonTimeout(simCode, simInput); setSimConsole({ status: r.ok ? "success" : "error", out: r.out, err: r.err, timeMs: r.timeMs }); }} className="px-4 py-2 rounded-xl bg-blue-600 text-xs font-semibold text-white">Run Code</button>
+                    <button onClick={() => setSimCode("")} className="px-4 py-2 rounded-xl bg-[#0a162d] border border-blue-900/70 text-xs">Clear</button>
+                    <button onClick={() => { setSimCode(""); setSimInput(""); setSimConsole({ status: "idle", out: "", err: "", timeMs: 0 }); }} className="px-4 py-2 rounded-xl bg-[#0a162d] border border-blue-900/70 text-xs">Reset</button>
+                  </div>
+                  <ManualCodeEditor editorKey="sim" value={simCode} onChange={setSimCode} minHeight={240} />
+                  <textarea rows={3} value={simInput} onChange={(e) => setSimInput(e.target.value)} placeholder="stdin lines..." className="w-full rounded-xl bg-[#050d1f] border border-blue-900/70 p-3 text-xs" />
+                  <div className="rounded-xl bg-[#050d1f] border border-blue-900/70 p-3 text-xs font-mono">
+                    <div className="text-slate-400 mb-1">Status: {simConsole.status} • {simConsole.timeMs}ms</div>
+                    <pre className="text-emerald-300 whitespace-pre-wrap">{simConsole.out || simConsole.err || "Console ready."}</pre>
+                  </div>
+                </div>
+              )}
+
+              {tab === "assessment" && (
+                !allTopicsComplete ? (
+                  <div className="rounded-xl bg-[#0a162d] border border-amber-500/40 p-6 space-y-2">
+                    <h2 className="text-lg font-bold text-amber-300">Final Assessment Locked</h2>
+                    <p className="text-sm text-slate-300">Attempt all 5 exercises in all 20 topics to unlock ({stats.completedTopics}/20 completed).</p>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    <h2 className="text-2xl font-bold">Final Python Assessment (100 Marks • Pass 60%)</h2>
+                    <div className="rounded-xl bg-[#0a162d] border border-blue-900/70 p-4 space-y-3">
+                      <h3 className="font-bold text-sm">Section A – MCQ (20 × 1m)</h3>
+                      {SEC_A_MCQ.map((q) => (
+                        <div key={q.id} className="text-xs space-y-1">
+                          <div className="font-medium">{q.q}</div>
+                          <div className="flex flex-wrap gap-3">
+                            {q.options.map((op, idx) => (
+                              <label key={op} className="flex items-center gap-1">
+                                <input type="radio" name={q.id} checked={mcqAns[q.id] === idx} onChange={() => setMcqAns((p) => ({ ...p, [q.id]: idx }))} />
+                                {op}
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="rounded-xl bg-[#0a162d] border border-blue-900/70 p-4 space-y-2">
+                      <h3 className="font-bold text-sm">Section B – Predict Output (10 × 2m)</h3>
+                      {SEC_B_OUTPUT.map((q) => (
+                        <div key={q.id} className="flex flex-wrap items-center gap-3 text-xs">
+                          <pre className="p-2 rounded bg-[#050d1f]">{q.code}</pre>
+                          <input value={outAns[q.id] || ""} onChange={(e) => setOutAns((p) => ({ ...p, [q.id]: e.target.value }))} placeholder="Output" className="rounded bg-[#050d1f] border border-blue-900/70 px-2.5 py-1.5" />
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="rounded-xl bg-[#0a162d] border border-blue-900/70 p-4 space-y-3">
+                      <h3 className="font-bold text-sm">Section C – Debugging (5 × 4m)</h3>
+                      {SEC_C_DEBUG.map((q) => (
+                        <div key={q.id} className="space-y-1">
+                          <div className="text-xs text-slate-400">Hint: {q.hint}</div>
+                          <ManualCodeEditor editorKey={q.id} value={dbgAns[q.id] ?? q.buggy} onChange={(v) => setDbgAns((p) => ({ ...p, [q.id]: v }))} minHeight={110} />
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="rounded-xl bg-[#0a162d] border border-blue-900/70 p-4 space-y-3">
+                      <h3 className="font-bold text-sm">Section D – Practical Coding (5 × 10m)</h3>
+                      {SEC_D_CODING.map((q) => (
+                        <div key={q.id} className="space-y-1">
+                          <div className="text-xs font-semibold">{q.title}: {q.statement} (Sample: {q.sampleInput})</div>
+                          <ManualCodeEditor editorKey={q.id} value={pracAns[q.id] || ""} onChange={(v) => setPracAns((p) => ({ ...p, [q.id]: v }))} minHeight={130} />
+                        </div>
+                      ))}
+                    </div>
+
+                    <button disabled={examBusy || pyStatus !== "ready"} onClick={submitFinalAssessment} className="w-full py-3 rounded-xl bg-emerald-600 font-bold text-sm text-white">
+                      {examBusy ? "Evaluating..." : "Submit Final Assessment"}
+                    </button>
+                  </div>
+                )
+              )}
+
+              {tab === "results" && (
+                <div className="space-y-5">
+                  <div className="flex justify-between items-center no-print">
+                    <h2 className="text-2xl font-bold">Report & Certificate Preview</h2>
+                    <button onClick={() => window.print()} className="px-4 py-2 rounded-xl bg-blue-600 text-xs font-semibold text-white">Print Report</button>
+                  </div>
+                  <div className="rounded-xl bg-[#0a162d] border border-blue-900/70 p-5 text-sm space-y-1">
+                    <div>Student: <strong>{student.name}</strong> ({student.eaplId}) • Batch: {student.batch}</div>
+                    <div>Topics Completed: {stats.completedTopics}/20 • Exercises Passed: {stats.exercisesCompleted}/100</div>
+                    <div>Assessment: {state.assessment ? `${state.assessment.score}/100 (${state.assessment.passed ? "PASS" : "FAIL"})` : "Not Submitted"}</div>
+                  </div>
+                  {state.assessment?.passed && (
+                    <div className="rounded-2xl bg-white text-slate-900 p-8 text-center space-y-2 border-4 border-[#435358]">
+                      <div className="text-xs uppercase tracking-widest text-slate-600">Elysium Academy • Milestone of Cognizance</div>
+                      <h3 className="text-2xl font-extrabold">Certificate of Completion</h3>
+                      <p className="text-sm">Awarded to <strong>{student.name}</strong> (EAPL ID: {student.eaplId}) for passing the EAPL Python Practical Assessment with {state.assessment.score}%.</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {tab === "trainer" && (
+                <div className="space-y-4">
+                  <div className="rounded-xl bg-amber-950/40 border border-amber-500/40 p-3.5 text-xs text-amber-200">
+                    <strong>GitHub Pages Storage Notice:</strong> Browser LocalStorage is device-specific and does not automatically synchronize student records across different computers. Use CSV export or connect Firebase/a backend for centralized tracking.
+                  </div>
+                  <input value={trainerSearch} onChange={(e) => setTrainerSearch(e.target.value)} placeholder="Search by Name or EAPL ID..." className="rounded-xl bg-[#0a162d] border border-blue-900/70 px-3 py-2 text-sm w-72" />
+                  <div className="rounded-xl bg-[#0a162d] border border-blue-900/70 overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-[#050d1f] border-b border-blue-900/70">
+                        <tr><th className="p-3">Name</th><th className="p-3">EAPL ID</th><th className="p-3">Batch</th><th className="p-3">Topics</th><th className="p-3">Exercises</th><th className="p-3">Exam</th><th className="p-3">Updated</th></tr>
+                      </thead>
+                      <tbody className="divide-y divide-blue-900/50">
+                        {roster.filter((r) => r.name.toLowerCase().includes(trainerSearch.toLowerCase()) || r.eaplId.toLowerCase().includes(trainerSearch.toLowerCase())).map((r) => (
+                          <tr key={r.eaplId}><td className="p-3">{r.name}</td><td className="p-3 font-mono text-sky-300">{r.eaplId}</td><td className="p-3">{r.batch}</td><td className="p-3">{r.completedTopics}/20</td><td className="p-3">{r.exDone}/100</td><td className="p-3">{r.assessment !== null ? `${r.assessment}% (${r.passedExam ? "PASS" : "FAIL"})` : "Pending"}</td><td className="p-3 text-slate-400">{r.updatedAt}</td></tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </main>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
